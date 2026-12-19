@@ -187,17 +187,15 @@ internal class AnateroSettingsPluginTest {
             ),
             report(result, "res"),
         )
-        val compose = listOf(
-            AnateroLibraries.composeRuntime,
-            AnateroLibraries.composeFoundation,
-            AnateroLibraries.composeUi,
-            AnateroLibraries.composeComponentsResources,
-            AnateroLibraries.material3,
-        )
-        listOf(":ui-kit", ":features:notes").forEach { path ->
-            val dependencies = result.output.lines().filter { it.startsWith("dependency $path ") }.map { it.substringAfter("dependency $path ") }
-            compose.forEach { assertEquals(1, dependencies.count { dependency -> dependency == it }, "$path $it in $dependencies") }
-        }
+        val compose = listOf(AnateroLibraries.composeRuntime, AnateroLibraries.composeUi)
+        val screens = listOf(AnateroLibraries.composeFoundation, AnateroLibraries.composeComponentsResources, AnateroLibraries.material3)
+        fun dependencies(path: String) =
+            result.output.lines().filter { it.startsWith("dependency $path ") }.map { it.substringAfter("dependency $path ") }
+        val uiKit = dependencies(":ui-kit")
+        compose.forEach { assertEquals(1, uiKit.count { dependency -> dependency == it }, ":ui-kit $it in $uiKit") }
+        screens.forEach { assertTrue(it !in uiKit, ":ui-kit must not get $it, a library publishes what it uses: $uiKit") }
+        val notes = dependencies(":features:notes")
+        (compose + screens).forEach { assertEquals(1, notes.count { dependency -> dependency == it }, ":features:notes $it in $notes") }
 
         val reused = run(listOf("help"))
         assertTrue("Reusing configuration cache." in reused.output, reused.output)

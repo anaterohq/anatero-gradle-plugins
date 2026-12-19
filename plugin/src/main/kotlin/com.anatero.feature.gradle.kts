@@ -8,6 +8,9 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            implementation(AnateroLibraries.composeFoundation)
+            implementation(AnateroLibraries.composeComponentsResources)
+            implementation(AnateroLibraries.material3)
             implementation(AnateroLibraries.koinCompose)
             implementation(AnateroLibraries.koinComposeViewModel)
             implementation(AnateroLibraries.lifecycleRuntimeCompose)
