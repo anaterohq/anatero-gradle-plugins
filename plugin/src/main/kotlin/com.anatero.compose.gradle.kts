@@ -13,10 +13,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(AnateroLibraries.composeRuntime)
-            implementation(AnateroLibraries.composeFoundation)
             implementation(AnateroLibraries.composeUi)
-            implementation(AnateroLibraries.composeComponentsResources)
-            implementation(AnateroLibraries.material3)
         }
     }
 }

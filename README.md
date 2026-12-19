@@ -18,7 +18,7 @@ Every KMP project repeats the same build setup: five targets, the Android librar
 pluginManagement { repositories { mavenCentral(); google(); gradlePluginPortal() } }
 
 plugins {
-    id("com.anatero") version "2.5.0-1"
+    id("com.anatero") version "2.5.0-2"
 }
 ```
 
@@ -30,12 +30,12 @@ That is the only version a project holds. The plugin is on Maven Central, not th
 |---|---|---|
 | `com.anatero` | `settings.gradle.kts` | Adds Google and Maven Central to the dependency repositories, and those two and the Gradle Plugin Portal to the plugin repositories, after the project's own and only where missing (it never removes or forbids a repository the project declares, and adds no other: a project that wants `mavenLocal()` declares it), creates the `anatero` version catalog at its own version, puts the plugins below on every module's classpath, and includes each build listed in `anatero.local` |
 | `com.anatero.library` | module | Kotlin Multiplatform on android, iosArm64, iosSimulatorArm64, jvm and wasmJs (and js with `anatero.js=true` in `gradle.properties`, for libraries a React app reaches through Kotlin/JS), with the Android namespace from the group and the project path |
-| `com.anatero.compose` | module | `com.anatero.library` plus Compose: runtime, foundation, ui, resources and Material 3 |
+| `com.anatero.compose` | module | `com.anatero.library` plus Compose runtime and ui, all a Compose library needs; it adds foundation, resources or Material 3 itself when it uses them |
 | `com.anatero.library-publish` | module | `explicitApi()`, ABI validation (the public API is written to `api/` with `updateKotlinAbi`, and `check` fails when it changes without that file), a sources jar and a Dokka javadoc jar for every platform artifact, a full POM, and signed publishing to Maven Central (`publishToMavenCentral`) |
 | `com.anatero.koin` | module | Koin with annotations and the Koin compiler plugin |
 | `com.anatero.serialization` | module | KotlinX Serialization, JSON included |
 | `com.anatero.service` | module, under `services/` | `com.anatero.library` with Koin, Serialization and coroutines |
-| `com.anatero.feature` | module, under `features/` | `com.anatero.compose` with Koin, lifecycle, coroutines and `com.anatero.kmp:mvi` |
+| `com.anatero.feature` | module, under `features/` | `com.anatero.compose` with Compose foundation, resources and Material 3, Koin, lifecycle, coroutines and `com.anatero.kmp:mvi` |
 | `com.anatero.app` | `apps/<app>/composeApp` | `com.anatero.feature` with Serialization and a static `ComposeApp` framework for iOS |
 
 Module plugins take no version: `com.anatero` already put them on the classpath.
@@ -80,7 +80,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Release
 
-Set `version` in `version.properties`, such as `2.5.0-1`, merge, then push the tag `v<version>`. A tag that differs from `version` stops the release. The `release` workflow publishes the plugin and the catalog at that
+Set `version` in `version.properties`, such as `2.5.0-2`, merge, then push the tag `v<version>`. A tag that differs from `version` stops the release. The `release` workflow publishes the plugin and the catalog at that
 version to Maven Central, signed. It needs, in the repo's `release` environment, the secrets
 `CENTRAL_USERNAME` and `CENTRAL_PASSWORD` (a Central Portal user token for the `com.anatero` namespace), `ORG_GPG_KEY`
 (the armored private key) and `ORG_GPG_PASSPHRASE`. A library repo releases the same way, with the same secrets, through
