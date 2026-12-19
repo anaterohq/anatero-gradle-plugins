@@ -1,6 +1,6 @@
 plugins {
     `version-catalog`
-    id("com.vanniktech.maven.publish").version(libs.versions.maven.publish)
+    id("com.vanniktech.maven.publish")
 }
 
 catalog {

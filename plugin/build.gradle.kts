@@ -1,6 +1,6 @@
 plugins {
     `kotlin-dsl`
-    id("com.vanniktech.maven.publish").version(libs.versions.maven.publish)
+    id("com.vanniktech.maven.publish")
 }
 
 kotlin {
