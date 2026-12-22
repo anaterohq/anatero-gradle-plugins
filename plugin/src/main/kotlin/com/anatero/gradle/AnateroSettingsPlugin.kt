@@ -5,6 +5,7 @@ import org.gradle.api.Plugin
 import org.gradle.api.artifacts.dsl.RepositoryHandler
 import org.gradle.api.artifacts.repositories.MavenArtifactRepository
 import org.gradle.api.initialization.Settings
+import org.gradle.util.GradleVersion
 import java.io.File
 import java.io.StringReader
 import java.net.URI
@@ -15,8 +16,11 @@ import java.util.Properties
  *
  * It adds Anatero's Maven repository (only for `com.anatero`), Google and Maven Central to the repositories of
  * `dependencyResolutionManagement`, and those and the Gradle Plugin Portal to the ones of `pluginManagement`, each only
- * when the project doesn't already declare it, and after the ones the project declares. It never removes or forbids a repository the project declares, and adds no
- * other: a project that wants `mavenLocal()` declares it itself.
+ * when the project doesn't already declare it. It never removes or forbids a repository the project declares, and adds
+ * no other: a project that wants `mavenLocal()` declares it itself.
+ *
+ * Anatero's repository is asked before Maven Central, and Maven Central is its backup: when ours is down, Gradle goes
+ * on to the next one. The others go after the ones the project declares.
  *
  * It also creates the `anatero` version catalog at the plugin's own version, puts the `com.anatero.*` convention
  * plugins on every module's classpath, and includes each build listed in `anatero.local` (a Gradle property, or a key
@@ -44,15 +48,36 @@ public class AnateroSettingsPlugin : Plugin<Settings> {
             val repository = create()
             if (!urls.add(repository.url.toString().trimEnd('/'))) remove(repository)
         }
-        add {
-            maven {
-                url = URI(ANATERO_MAVEN)
-                content { includeGroupAndSubgroups("com.anatero") }
-            }
-        }
+        if (ANATERO_MAVEN !in urls) addAnatero()
         add { google() }
         add { mavenCentral() }
         if (withPluginPortal) add { gradlePluginPortal() as MavenArtifactRepository }
+        withBackup()
+    }
+
+    /** Before Maven Central, and before the Plugin Portal, which serves Maven Central's files too. */
+    private fun RepositoryHandler.addAnatero() {
+        val central = indexOfFirst { it is MavenArtifactRepository && it.url.host in CENTRAL_HOSTS }
+        val repository = maven {
+            url = URI(ANATERO_MAVEN)
+            content { includeGroupAndSubgroups("com.anatero") }
+        }
+        if (central >= 0) {
+            remove(repository)
+            add(central, repository)
+        }
+    }
+
+    /**
+     * Without this, a repository that is down fails the build even when the next one has the file. Gradle calls it
+     * insecure because someone else could own the group in that next repository; `com.anatero` is ours on Maven Central.
+     * A project that sets it itself keeps its own value. Gradle has it since 9.3.
+     */
+    private fun RepositoryHandler.withBackup() {
+        if (GradleVersion.current() < GradleVersion.version("9.3")) return
+        withType(MavenArtifactRepository::class.java)
+            .filter { it.url.toString().trimEnd('/') == ANATERO_MAVEN }
+            .forEach { it.allowInsecureContinueWhenDisabled.convention(true) }
     }
 
     private fun localBuilds(settings: Settings): List<File> {
@@ -79,5 +104,6 @@ public class AnateroSettingsPlugin : Plugin<Settings> {
         const val CATALOG_MODULE = "com.anatero.gradle:anatero-catalog"
         const val LOCAL = "anatero.local"
         const val ANATERO_MAVEN = "https://maven.anatero.com"
+        val CENTRAL_HOSTS = setOf("repo.maven.apache.org", "repo1.maven.org", "plugins.gradle.org")
     }
 }

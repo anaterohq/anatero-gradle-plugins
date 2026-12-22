@@ -19,20 +19,19 @@ konsist = "1.0.0-beta.1"
 maven-publish = "0.37.0"
 dokka = "2.3.1"
 # Each library at the version it is published at: one ref per repo.
-anatero-cmp-automation-context = "0.0.3"
-anatero-cmp-fluid = "0.0.2"
-anatero-cmp-localization = "0.1.0"
-anatero-cmp-motion = "0.0.3"
-anatero-cmp-mvi = "0.0.2"
-anatero-cmp-nav3 = "0.0.1"
-anatero-cmp-probe = "0.2.1"
-anatero-kmp-analytics = "0.1.0"
+anatero-cmp-automation-context = "1.0.0"
+anatero-cmp-fluid = "1.0.0"
+anatero-cmp-localization = "1.0.0"
+anatero-cmp-motion = "1.0.0"
+anatero-cmp-nav3 = "1.0.0"
+anatero-cmp-probe = "1.0.0"
+anatero-kmp-analytics = "1.0.0"
 anatero-kmp-connectivity = "1.0.0"
 anatero-kmp-konsist-rules = "1.0.0"
 anatero-kmp-logger = "1.0.0"
-anatero-kmp-mvi = "0.1.0"
+anatero-kmp-mvi = "1.0.0"
 anatero-kmp-settings = "1.0.0"
-anatero-kmp-startup = "0.1.0"
+anatero-kmp-startup = "1.0.0"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
@@ -64,7 +63,6 @@ mvi = { module = "com.anatero.kmp:mvi", version.ref = "anatero-kmp-mvi" }
 mvi-koin = { module = "com.anatero.kmp:mvi-koin", version.ref = "anatero-kmp-mvi" }
 connectivity = { module = "com.anatero.kmp:connectivity", version.ref = "anatero-kmp-connectivity" }
 connectivity-testing = { module = "com.anatero.kmp:connectivity-testing", version.ref = "anatero-kmp-connectivity" }
-mvi-states = { module = "com.anatero.cmp:mvi-states", version.ref = "anatero-cmp-mvi" }
 motion = { module = "com.anatero.cmp:motion", version.ref = "anatero-cmp-motion" }
 fluid = { module = "com.anatero.cmp:fluid", version.ref = "anatero-cmp-fluid" }
 nav3-navigator = { module = "com.anatero.cmp:nav3-navigator", version.ref = "anatero-cmp-nav3" }

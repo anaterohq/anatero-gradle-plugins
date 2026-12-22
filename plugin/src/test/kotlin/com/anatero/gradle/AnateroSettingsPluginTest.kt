@@ -83,7 +83,7 @@ internal class AnateroSettingsPluginTest {
     }
 
     @Test
-    fun `a repository the project declares is kept, and not added twice`() {
+    fun `a repository the project declares is kept, not added twice, and Anatero's comes before Maven Central`() {
         write(
             "settings.gradle.kts",
             """
@@ -112,12 +112,37 @@ internal class AnateroSettingsPluginTest {
 
         val result = run(listOf("help"))
 
-        assertEquals(listOf(MAVEN_CENTRAL, ANATERO_MAVEN, GOOGLE, PLUGIN_PORTAL), repositories(result, "plugin"))
+        assertEquals(listOf(ANATERO_MAVEN, MAVEN_CENTRAL, GOOGLE, PLUGIN_PORTAL), repositories(result, "plugin"))
         val dependencies = repositories(result, "dependency")
         assertEquals(5, dependencies.size, dependencies.toString())
-        assertEquals(MAVEN_CENTRAL, dependencies[1])
-        assertTrue(dependencies[2].endsWith(".m2/repository"), dependencies.toString())
-        assertEquals(listOf(ANATERO_MAVEN, GOOGLE), dependencies.drop(3))
+        assertEquals(listOf(ANATERO_MAVEN, MAVEN_CENTRAL), dependencies.subList(1, 3))
+        assertTrue(dependencies[3].endsWith(".m2/repository"), dependencies.toString())
+        assertEquals(GOOGLE, dependencies[4])
+    }
+
+    @Test
+    fun `Maven Central is the backup when Anatero's repository is down, unless the project says no`() {
+        val report = """
+            gradle.settingsEvaluated {
+                (pluginManagement.repositories + dependencyResolutionManagement.repositories)
+                    .filterIsInstance<MavenArtifactRepository>()
+                    .forEach { println("backup " + it.url + " " + it.allowInsecureContinueWhenDisabled.get()) }
+            }
+        """.trimIndent()
+        fun backups(result: BuildResult) = result.output.lines().filter { it.startsWith("backup ") && ANATERO_MAVEN in it }
+
+        settings(extra = report)
+        assertEquals(List(2) { "backup $ANATERO_MAVEN true" }, backups(run(listOf("help"))))
+
+        settings(
+            extra = """
+            dependencyResolutionManagement.repositories.maven {
+                url = uri("$ANATERO_MAVEN")
+                allowInsecureContinueWhenDisabled = false
+            }
+            """.trimIndent() + "\n" + report,
+        )
+        assertEquals(listOf("backup $ANATERO_MAVEN true", "backup $ANATERO_MAVEN false"), backups(run(listOf("help"))))
     }
 
     @Test
