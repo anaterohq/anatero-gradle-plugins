@@ -17,7 +17,10 @@ Every KMP project repeats the same build setup: five targets, the Android librar
 // settings.gradle.kts
 pluginManagement {
     repositories {
-        maven("https://maven.anatero.com") { content { includeGroupAndSubgroups("com.anatero") } }
+        maven("https://maven.anatero.com") {
+            content { includeGroupAndSubgroups("com.anatero") }
+            allowInsecureContinueWhenDisabled = true // Maven Central is the backup when it's down (Gradle 9.3 or later)
+        }
         google()
         mavenCentral()
         gradlePluginPortal()
@@ -25,17 +28,25 @@ pluginManagement {
 }
 
 plugins {
-    id("com.anatero") version "2.5.0-2"
+    id("com.anatero") version "2.5.0-3"
 }
 ```
 
 That is the only version a project holds. The plugin is on Anatero's Maven repository, not the Gradle Plugin Portal, so `pluginManagement` lists it for Gradle to find `com.anatero` itself, and Google for the Android Gradle plugin it brings.
 
+### If maven.anatero.com is down
+
+Gradle asks the next repository only when one says it doesn't have a file. When one is down, it fails the build, unless that repository has `allowInsecureContinueWhenDisabled`. `com.anatero` sets it on Anatero's repository, so Maven Central takes over for every version released there too. The `pluginManagement` entry above needs its own line, because Gradle reads it to find `com.anatero` in the first place. Set it to `false` and the plugin leaves it.
+
+Gradle calls the setting insecure because someone else could own the same group in the next repository. `com.anatero` on Maven Central is Anatero's.
+
+What it can't cover: a version that is only on maven.anatero.com, and a repository that answers for a library and then fails on its jar, since Gradle takes a library from one repository only. Files already in Gradle's cache keep working.
+
 ## Use
 
 | Plugin id | Where | What it does |
 |---|---|---|
-| `com.anatero` | `settings.gradle.kts` | Adds Anatero's Maven repository (`https://maven.anatero.com`, only for `com.anatero`), Google and Maven Central to the dependency repositories, and those and the Gradle Plugin Portal to the plugin repositories, after the project's own and only where missing (it never removes or forbids a repository the project declares, and adds no other: a project that wants `mavenLocal()` declares it), creates the `anatero` version catalog at its own version, puts the plugins below on every module's classpath, and includes each build listed in `anatero.local` |
+| `com.anatero` | `settings.gradle.kts` | Adds Anatero's Maven repository (`https://maven.anatero.com`, only for `com.anatero`), Google and Maven Central to the dependency repositories, and those and the Gradle Plugin Portal to the plugin repositories, only where missing: Anatero's before Maven Central, with Maven Central as its backup, and the others after the project's own (it never removes or forbids a repository the project declares, and adds no other: a project that wants `mavenLocal()` declares it), creates the `anatero` version catalog at its own version, puts the plugins below on every module's classpath, and includes each build listed in `anatero.local` |
 | `com.anatero.library` | module | Kotlin Multiplatform on android, iosArm64, iosSimulatorArm64, jvm and wasmJs (and js with `anatero.js=true` in `gradle.properties`, for libraries a React app reaches through Kotlin/JS), with the Android namespace from the group and the project path |
 | `com.anatero.compose` | module | `com.anatero.library` plus Compose runtime and ui, all a Compose library needs; it adds foundation, resources or Material 3 itself when it uses them |
 | `com.anatero.library-publish` | module | `explicitApi()`, ABI validation (the public API is written to `api/` with `updateKotlinAbi`, and `check` fails when it changes without that file), a sources jar and a Dokka javadoc jar for every platform artifact, a full POM, and signed publishing to Maven Central (`publishToMavenCentral`) |
@@ -87,7 +98,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Release
 
-Set `version` in `version.properties`, such as `2.5.0-2`, merge, then push the tag `v<version>`. A tag that differs from `version` stops the release. The `release` workflow publishes the plugin and the catalog at that version to `https://maven.anatero.com`, signed. A released version never changes: a fix is a new version.
+Set `version` in `version.properties`, such as `2.5.0-3`, merge, then push the tag `v<version>`. A tag that differs from `version` stops the release. The `release` workflow publishes the plugin and the catalog at that version to `https://maven.anatero.com`, signed. A released version never changes: a fix is a new version.
 
 Maven Central is a second step, started by a person when the month's quota allows it: `gh workflow run release.yml --ref v<version>`. It sends the files maven.anatero.com has, and builds nothing.
 
