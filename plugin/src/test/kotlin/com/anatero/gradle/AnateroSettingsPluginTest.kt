@@ -41,8 +41,8 @@ internal class AnateroSettingsPluginTest {
         assertTrue("catalog org.jetbrains.kotlinx:kotlinx-coroutines-core" in result.output, result.output)
         val plugins = repositories(result, "plugin")
         val dependencies = repositories(result, "dependency")
-        assertEquals(listOf(GOOGLE, MAVEN_CENTRAL, PLUGIN_PORTAL), plugins)
-        assertEquals(listOf(testRepository().toURI().toString().trimEnd('/'), GOOGLE, MAVEN_CENTRAL), dependencies)
+        assertEquals(listOf(ANATERO_MAVEN, GOOGLE, MAVEN_CENTRAL, PLUGIN_PORTAL), plugins)
+        assertEquals(listOf(testRepository().toURI().toString().trimEnd('/'), ANATERO_MAVEN, GOOGLE, MAVEN_CENTRAL), dependencies)
         (plugins + dependencies).forEach { url ->
             assertFalse("maven.pkg.github.com" in url, url)
             assertFalse(".m2" in url, url)
@@ -112,12 +112,12 @@ internal class AnateroSettingsPluginTest {
 
         val result = run(listOf("help"))
 
-        assertEquals(listOf(MAVEN_CENTRAL, GOOGLE, PLUGIN_PORTAL), repositories(result, "plugin"))
+        assertEquals(listOf(MAVEN_CENTRAL, ANATERO_MAVEN, GOOGLE, PLUGIN_PORTAL), repositories(result, "plugin"))
         val dependencies = repositories(result, "dependency")
-        assertEquals(4, dependencies.size, dependencies.toString())
+        assertEquals(5, dependencies.size, dependencies.toString())
         assertEquals(MAVEN_CENTRAL, dependencies[1])
         assertTrue(dependencies[2].endsWith(".m2/repository"), dependencies.toString())
-        assertEquals(GOOGLE, dependencies[3])
+        assertEquals(listOf(ANATERO_MAVEN, GOOGLE), dependencies.drop(3))
     }
 
     @Test
@@ -257,6 +257,7 @@ internal class AnateroSettingsPluginTest {
     private fun File.invariantPath(): String = absolutePath.replace('\\', '/')
 
     private companion object {
+        const val ANATERO_MAVEN = "https://maven.anatero.com"
         const val GOOGLE = "https://dl.google.com/dl/android/maven2"
         const val MAVEN_CENTRAL = "https://repo.maven.apache.org/maven2"
         const val PLUGIN_PORTAL = "https://plugins.gradle.org/m2"

@@ -1,18 +1,23 @@
 name: release
 
-# A tag `v<version>`, the same as `version` in version.properties, publishes the plugin and the catalog to Maven
-# Central, signed. A tag that differs stops the release before anything is built.
-# Needs, in the repo's `release` environment, the secrets CENTRAL_USERNAME and CENTRAL_PASSWORD (a Central Portal user token for the
-# com.anatero namespace), ORG_GPG_KEY (the armored private key) and ORG_GPG_PASSPHRASE.
+# A tag `v<version>`, the same as `version` in version.properties, publishes the plugin and the catalog to
+# https://maven.anatero.com, signed.
+# Maven Central is apart, since Sonatype limits com.anatero's releases, files and megabytes a month: a person starts it, on
+# the release's tag, and it sends the same files:  gh workflow run release.yml --ref v<version>
+# The files are signed in the repo's `release` environment (secrets ORG_GPG_KEY and ORG_GPG_PASSPHRASE). maven.anatero.com
+# takes GitHub's own token for the job, so it has no key. Maven Central needs CENTRAL_USERNAME and CENTRAL_PASSWORD (a
+# Central Portal token for the com.anatero namespace).
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  release:
+  build:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     environment: release
     timeout-minutes: 30
@@ -28,10 +33,49 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
-      - name: Publish to Maven Central
+      - name: Test, build and sign
         env:
-          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.CENTRAL_USERNAME }}
-          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.CENTRAL_PASSWORD }}
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.ORG_GPG_KEY }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.ORG_GPG_PASSPHRASE }}
-        run: ./gradlew build publishToMavenCentral --no-configuration-cache
+        run: ./gradlew build publishToMavenLocal -Dmaven.repo.local=${{ runner.temp }}/release --no-configuration-cache
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+
+  # Apart from the build, so only this job may ask GitHub for the token maven.anatero.com takes, and running it again
+  # after a failure sends the same files.
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release
+          path: release
+      - name: Upload to maven.anatero.com
+        uses: ./.github/actions/maven
+        with:
+          folder: release
+
+  # Started by a person, on the release's tag. Sends the files maven.anatero.com has, and builds nothing.
+  maven-central:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Publish the release to Maven Central
+        uses: ./.github/actions/maven
+        with:
+          to: central
+          central-username: ${{ secrets.CENTRAL_USERNAME }}
+          central-password: ${{ secrets.CENTRAL_PASSWORD }}
