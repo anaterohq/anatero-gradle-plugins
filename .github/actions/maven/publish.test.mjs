@@ -1,4 +1,4 @@
-// Run with `node --test .github/actions/maven/`.
+// Run with `node --test .github/actions/maven/publish.test.mjs`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
