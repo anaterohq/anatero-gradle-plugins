@@ -15,20 +15,27 @@ Every KMP project repeats the same build setup: five targets, the Android librar
 
 ```kotlin
 // settings.gradle.kts
-pluginManagement { repositories { mavenCentral(); google(); gradlePluginPortal() } }
+pluginManagement {
+    repositories {
+        maven("https://maven.anatero.com") { content { includeGroupAndSubgroups("com.anatero") } }
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
 
 plugins {
     id("com.anatero") version "2.5.0-2"
 }
 ```
 
-That is the only version a project holds. The plugin is on Maven Central, not the Gradle Plugin Portal, so `pluginManagement` lists `mavenCentral()` for Gradle to find `com.anatero` itself, and Google for the Android Gradle plugin it brings.
+That is the only version a project holds. The plugin is on Anatero's Maven repository, not the Gradle Plugin Portal, so `pluginManagement` lists it for Gradle to find `com.anatero` itself, and Google for the Android Gradle plugin it brings.
 
 ## Use
 
 | Plugin id | Where | What it does |
 |---|---|---|
-| `com.anatero` | `settings.gradle.kts` | Adds Google and Maven Central to the dependency repositories, and those two and the Gradle Plugin Portal to the plugin repositories, after the project's own and only where missing (it never removes or forbids a repository the project declares, and adds no other: a project that wants `mavenLocal()` declares it), creates the `anatero` version catalog at its own version, puts the plugins below on every module's classpath, and includes each build listed in `anatero.local` |
+| `com.anatero` | `settings.gradle.kts` | Adds Anatero's Maven repository (`https://maven.anatero.com`, only for `com.anatero`), Google and Maven Central to the dependency repositories, and those and the Gradle Plugin Portal to the plugin repositories, after the project's own and only where missing (it never removes or forbids a repository the project declares, and adds no other: a project that wants `mavenLocal()` declares it), creates the `anatero` version catalog at its own version, puts the plugins below on every module's classpath, and includes each build listed in `anatero.local` |
 | `com.anatero.library` | module | Kotlin Multiplatform on android, iosArm64, iosSimulatorArm64, jvm and wasmJs (and js with `anatero.js=true` in `gradle.properties`, for libraries a React app reaches through Kotlin/JS), with the Android namespace from the group and the project path |
 | `com.anatero.compose` | module | `com.anatero.library` plus Compose runtime and ui, all a Compose library needs; it adds foundation, resources or Material 3 itself when it uses them |
 | `com.anatero.library-publish` | module | `explicitApi()`, ABI validation (the public API is written to `api/` with `updateKotlinAbi`, and `check` fails when it changes without that file), a sources jar and a Dokka javadoc jar for every platform artifact, a full POM, and signed publishing to Maven Central (`publishToMavenCentral`) |
@@ -80,8 +87,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Release
 
-Set `version` in `version.properties`, such as `2.5.0-2`, merge, then push the tag `v<version>`. A tag that differs from `version` stops the release. The `release` workflow publishes the plugin and the catalog at that
-version to Maven Central, signed. It needs, in the repo's `release` environment, the secrets
-`CENTRAL_USERNAME` and `CENTRAL_PASSWORD` (a Central Portal user token for the `com.anatero` namespace), `ORG_GPG_KEY`
-(the armored private key) and `ORG_GPG_PASSPHRASE`. A library repo releases the same way, with the same secrets, through
-`com.anatero.library-publish`.
+Set `version` in `version.properties`, such as `2.5.0-2`, merge, then push the tag `v<version>`. A tag that differs from `version` stops the release. The `release` workflow publishes the plugin and the catalog at that version to `https://maven.anatero.com`, signed. A released version never changes: a fix is a new version.
+
+Maven Central is a second step, started by a person when the month's quota allows it: `gh workflow run release.yml --ref v<version>`. It sends the files maven.anatero.com has, and builds nothing.
+
+The repo's `release` environment holds the secrets: `ORG_GPG_KEY` (the armored private key) and `ORG_GPG_PASSPHRASE` sign the files, and `CENTRAL_USERNAME` and `CENTRAL_PASSWORD` (a Central Portal user token for the `com.anatero` namespace) are for Maven Central only. maven.anatero.com needs none: it takes GitHub's own token for the job, from the repos it lists (`deploy/maven/` in Anatero's platform).
+
+A library repo releases the same way, through `.github/actions/maven` here, pinned to a commit.

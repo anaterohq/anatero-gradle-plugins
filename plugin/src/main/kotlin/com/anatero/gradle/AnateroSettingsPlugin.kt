@@ -7,14 +7,15 @@ import org.gradle.api.artifacts.repositories.MavenArtifactRepository
 import org.gradle.api.initialization.Settings
 import java.io.File
 import java.io.StringReader
+import java.net.URI
 import java.util.Properties
 
 /**
  * The Anatero Gradle plugin, `com.anatero`, applied once in `settings.gradle.kts`.
  *
- * It adds Google and Maven Central to the repositories of `dependencyResolutionManagement`, and Google, Maven Central
- * and the Gradle Plugin Portal to those of `pluginManagement`, each only when the project doesn't already declare it,
- * and after the ones the project declares. It never removes or forbids a repository the project declares, and adds no
+ * It adds Anatero's Maven repository (only for `com.anatero`), Google and Maven Central to the repositories of
+ * `dependencyResolutionManagement`, and those and the Gradle Plugin Portal to the ones of `pluginManagement`, each only
+ * when the project doesn't already declare it, and after the ones the project declares. It never removes or forbids a repository the project declares, and adds no
  * other: a project that wants `mavenLocal()` declares it itself.
  *
  * It also creates the `anatero` version catalog at the plugin's own version, puts the `com.anatero.*` convention
@@ -42,6 +43,12 @@ public class AnateroSettingsPlugin : Plugin<Settings> {
         fun add(create: RepositoryHandler.() -> MavenArtifactRepository) {
             val repository = create()
             if (!urls.add(repository.url.toString().trimEnd('/'))) remove(repository)
+        }
+        add {
+            maven {
+                url = URI(ANATERO_MAVEN)
+                content { includeGroupAndSubgroups("com.anatero") }
+            }
         }
         add { google() }
         add { mavenCentral() }
@@ -71,5 +78,6 @@ public class AnateroSettingsPlugin : Plugin<Settings> {
         const val CATALOG = "anatero"
         const val CATALOG_MODULE = "com.anatero.gradle:anatero-catalog"
         const val LOCAL = "anatero.local"
+        const val ANATERO_MAVEN = "https://maven.anatero.com"
     }
 }

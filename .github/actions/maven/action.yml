@@ -1,0 +1,33 @@
+name: Release to maven.anatero.com
+description: >
+  Uploads a release to https://maven.anatero.com, Anatero's Maven repository, or publishes the same files to Maven
+  Central. Every library's release workflow uses it, pinned to a commit.
+inputs:
+  to:
+    description: "`anatero` uploads the files in `folder`; `central` sends what maven.anatero.com has to Maven Central."
+    default: anatero
+  folder:
+    description: What `publishToMavenLocal -Dmaven.repo.local=<folder>` wrote.
+    default: ""
+  central-username:
+    description: Central Portal token, name. Only for `central`.
+    default: ""
+  central-password:
+    description: Central Portal token, password. Only for `central`.
+    default: ""
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        TO: ${{ inputs.to }}
+        FOLDER: ${{ inputs.folder }}
+        CENTRAL_USERNAME: ${{ inputs.central-username }}
+        CENTRAL_PASSWORD: ${{ inputs.central-password }}
+      run: |
+        case "$GITHUB_REF" in refs/tags/v*) version="${GITHUB_REF_NAME#v}" ;; *) echo "Run this on a v* tag"; exit 1 ;; esac
+        case "$TO" in
+          anatero) node "$GITHUB_ACTION_PATH/publish.mjs" "$FOLDER" "$version" ;;
+          central) node "$GITHUB_ACTION_PATH/central.mjs" "${GITHUB_REPOSITORY#*/}" "$version" ;;
+          *) echo "to: anatero or central"; exit 1 ;;
+        esac
